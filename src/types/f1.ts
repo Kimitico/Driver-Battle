@@ -42,6 +42,7 @@ export interface QualifyingEntry {
   q3: string | null;
   bestTimeMs: number | null;
   statusNote: string | null;
+  isDisqualified?: boolean;
 }
 
 export interface RaceEntry {
