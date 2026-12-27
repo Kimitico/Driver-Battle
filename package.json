@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "fetch:season": "node scripts/fetch-season.mjs",
+    "fetch:seasons": "node scripts/fetch-season.mjs 2024 2025"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
