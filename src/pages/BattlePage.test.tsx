@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorBoundary } from '@/components/ui';
 import { snapshotProvider, type F1DataProvider } from '@/data';
 import { makeDataset, makeQualifying, makeRace, makeWeekend } from '@/domain/testFixtures';
+import { pickDefaultPair } from '@/hooks/useDriverBattle';
 import { BattlePage } from '@/pages/BattlePage';
 
 beforeEach(() => {
@@ -17,14 +19,21 @@ describe('BattlePage integration', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'Max Verstappen' })).toBeInTheDocument();
-    expect(screen.getByText('423')).toBeInTheDocument();
-    expect(screen.getByText('421')).toBeInTheDocument();
+    expect(screen.getAllByText('423').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('421').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Jolpica F1 API/i)).toBeInTheDocument();
     expect(screen.getByText(/Unofficial, community-maintained/i)).toBeInTheDocument();
     expect(screen.getByText('DATA_ATTRIBUTION.md')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Qualifying H2H' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Race H2H' })).toBeInTheDocument();
-  });
+    expect(screen.getByRole('heading', { name: 'Round-by-Round Audit' })).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: /Progression & Position Charts/i })).toBeInTheDocument();
+      },
+      { timeout: 10000 }
+    );
+  }, 15000);
 
   it('switches seasons cleanly, updates stats, and syncs URL query parameters', async () => {
     render(<BattlePage provider={snapshotProvider} />);
@@ -36,9 +45,9 @@ describe('BattlePage integration', () => {
     fireEvent.change(seasonSelect, { target: { value: '2024' } });
 
     await waitFor(() => {
-      expect(screen.getByText('437')).toBeInTheDocument();
+      expect(screen.getAllByText('437').length).toBeGreaterThanOrEqual(1);
     });
-    expect(screen.getByText('374')).toBeInTheDocument();
+    expect(screen.getAllByText('374').length).toBeGreaterThanOrEqual(1);
     expect(window.location.search).toContain('season=2024');
   });
 
@@ -96,7 +105,10 @@ describe('BattlePage integration', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Lando Norris' })).toBeInTheDocument();
     });
-    expect(screen.getByRole('status')).toHaveTextContent(/not_real/i);
+    // Both invalid-season and invalid-driver notices are preserved together
+    const statusBanner = screen.getByRole('status');
+    expect(statusBanner).toHaveTextContent(/1999/i);
+    expect(statusBanner).toHaveTextContent(/not_real/i);
     expect(screen.getByRole('heading', { name: 'Max Verstappen' })).toBeInTheDocument();
 
     // Also test same-driver valid URL params
@@ -107,6 +119,83 @@ describe('BattlePage integration', () => {
       const notices = screen.getAllByRole('status');
       expect(notices.some((n) => /Same driver/i.test(n.textContent ?? ''))).toBe(true);
     });
+  });
+
+  it('preserves valid Driver B when only Driver A is invalid (no false same-driver warning)', async () => {
+    const ds2025 = await snapshotProvider.getSeasonDataset(2025);
+
+    const invalidA = pickDefaultPair(ds2025, 'ricciardo', 'norris');
+    expect(invalidA.driverBId).toBe('norris');
+    expect(invalidA.driverAId).not.toBe('norris');
+    expect(invalidA.notice).toMatch(/ricciardo/i);
+    expect(invalidA.notice).not.toMatch(/same driver/i);
+
+    const invalidB = pickDefaultPair(ds2025, 'max_verstappen', 'ricciardo');
+    expect(invalidB.driverAId).toBe('max_verstappen');
+    expect(invalidB.driverBId).not.toBe('max_verstappen');
+    expect(invalidB.notice).toMatch(/ricciardo/i);
+    expect(invalidB.notice).not.toMatch(/same driver/i);
+
+    const bothInvalid = pickDefaultPair(ds2025, 'foo', 'bar');
+    expect(bothInvalid.driverAId).toBeTruthy();
+    expect(bothInvalid.driverBId).toBeTruthy();
+    expect(bothInvalid.driverAId).not.toBe(bothInvalid.driverBId);
+
+    const sameValid = pickDefaultPair(ds2025, 'leclerc', 'leclerc');
+    expect(sameValid.driverAId).toBe('leclerc');
+    expect(sameValid.driverBId).not.toBe('leclerc');
+    expect(sameValid.notice).toMatch(/same driver/i);
+  });
+
+  it('displays explicit No Comparable Rounds state when drivers share zero H2H rounds', async () => {
+    window.history.replaceState(null, '', '/?season=2024&a=ricciardo&b=lawson');
+    render(<BattlePage provider={snapshotProvider} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Daniel Ricciardo' })).toBeInTheDocument();
+    });
+
+    expect(screen.getAllByText('No Comparable Rounds').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('No Shared Rounds').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('displays historical season car numbers on profile cards (2025 Norris #4, Verstappen #1)', async () => {
+    render(<BattlePage provider={snapshotProvider} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Lando Norris' })).toBeInTheDocument();
+    });
+
+    const norrisCard = screen.getByLabelText('Driver A: Lando Norris');
+    const verstappenCard = screen.getByLabelText('Driver B: Max Verstappen');
+
+    expect(within(norrisCard).getAllByText('#4')).toHaveLength(2);
+    expect(within(verstappenCard).getAllByText('#1')).toHaveLength(2);
+  });
+
+  it('catches rendering errors in ErrorBoundary and recovers on Try Again', () => {
+    let shouldThrow = true;
+    function Bomb() {
+      if (shouldThrow) {
+        throw new Error('Boom render failure');
+      }
+      return <div>Recovered Content</div>;
+    }
+
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+    shouldThrow = false;
+    fireEvent.click(screen.getByRole('button', { name: /Try Again/i }));
+    expect(screen.getByText('Recovered Content')).toBeInTheDocument();
+
+    consoleSpy.mockRestore();
   });
 
   it('shows loading state while dataset promise is pending', () => {

@@ -96,13 +96,64 @@ describe('calculateQualifyingH2H', () => {
     expect(result.sharedRounds).toBe(0);
   });
 
-  it('records upstream duplicate qualifying position in 2024 Dutch GP as tie', async () => {
+  it('applies official qualifying DSQ correction to 2024 Dutch GP (no longer a tie)', async () => {
     const ds = await snapshotProvider.getSeasonDataset(2024);
     const result = calculateQualifyingH2H(ds, 'sainz', 'albon');
     const zandvoort = result.rounds.find((r) => r.round === 15);
-    expect(zandvoort?.outcome).toBe('tie');
-    expect(zandvoort?.driverARank).toBe(10);
-    expect(zandvoort?.driverBRank).toBe(10);
+    expect(zandvoort?.outcome).toBe('driverA');
+    expect(zandvoort?.driverBValue).toBe('DSQ');
+    expect(zandvoort?.driverBRank).toBeNull();
+  });
+
+  it('applies all seven verified 2024 and 2025 qualifying DSQ corrections without altering race results', async () => {
+    const ds2024 = await snapshotProvider.getSeasonDataset(2024);
+    const ds2025 = await snapshotProvider.getSeasonDataset(2025);
+
+    const cases2024 = [
+      { round: 8, driverId: 'hulkenberg', label: '2024 Monaco Hulkenberg' },
+      { round: 8, driverId: 'kevin_magnussen', label: '2024 Monaco Magnussen' },
+      { round: 15, driverId: 'albon', label: '2024 Zandvoort Albon' },
+      { round: 17, driverId: 'gasly', label: '2024 Baku Gasly' },
+    ];
+    for (const c of cases2024) {
+      const w = ds2024.weekends.find((wk) => wk.round === c.round)!;
+      const q = w.qualifying.find((entry) => entry.driverId === c.driverId)!;
+      expect(q.isDisqualified, c.label).toBe(true);
+    }
+
+    // Double qualifying DSQ in 2024 Monaco (Haas teammates) -> excluded
+    const haasMonaco = calculateQualifyingH2H(ds2024, 'hulkenberg', 'kevin_magnussen');
+    expect(haasMonaco.rounds.find((r) => r.round === 8)?.outcome).toBe('excluded');
+    // Gasly DSQ in 2024 Baku -> Ricciardo wins
+    const baku2024 = calculateQualifyingH2H(ds2024, 'gasly', 'ricciardo');
+    expect(baku2024.rounds.find((r) => r.round === 17)?.outcome).toBe('driverB');
+
+    const cases2025 = [
+      { round: 17, driverId: 'ocon', label: '2025 Baku Ocon' },
+      { round: 18, driverId: 'albon', label: '2025 Singapore Albon' },
+      { round: 18, driverId: 'sainz', label: '2025 Singapore Sainz' },
+    ];
+    for (const c of cases2025) {
+      const w = ds2025.weekends.find((wk) => wk.round === c.round)!;
+      const q = w.qualifying.find((entry) => entry.driverId === c.driverId)!;
+      expect(q.isDisqualified, c.label).toBe(true);
+    }
+
+    // 2025 Baku Ocon DSQ -> Bearman wins qualifying H2H for that round
+    const haasBaku2025 = calculateQualifyingH2H(ds2025, 'ocon', 'bearman');
+    expect(haasBaku2025.rounds.find((r) => r.round === 17)?.outcome).toBe('driverB');
+
+    // 2025 Singapore Williams double qualifying DSQ -> Albon vs Sainz is 9-14 (not 10-14)
+    const williams2025 = calculateQualifyingH2H(ds2025, 'albon', 'sainz');
+    expect(williams2025.rounds.find((r) => r.round === 18)?.outcome).toBe('excluded');
+    expect(williams2025.driverAWins).toBe(9);
+    expect(williams2025.driverBWins).toBe(14);
+    expect(williams2025.ties).toBe(0);
+
+    // Race results remain unchanged (e.g. Sainz P10 and Albon P14 in 2025 Singapore)
+    const singaporeRace = ds2025.weekends.find((w) => w.round === 18)!.race;
+    expect(singaporeRace.find((r) => r.driverId === 'sainz')?.finishPosition).toBe(10);
+    expect(singaporeRace.find((r) => r.driverId === 'albon')?.finishPosition).toBe(14);
   });
 });
 

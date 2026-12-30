@@ -56,8 +56,9 @@ export function SeasonStatsPanel({ comparison }: SeasonStatsPanelProps) {
       </div>
 
       <p className="mt-3 border-t border-f1-border pt-3 text-xs text-f1-muted">
-        Championship points include Sprint Race points when applicable. Pole positions count
-        Grand Prix qualifying classification P1 only (not starting grid position).
+        Championship points include Sprint Race points when applicable. Pole positions follow
+        official Formula 1 Grand Prix records (Sprint Shootout excluded; verified corrections
+        applied where pre-race penalties changed the official pole holder).
       </p>
     </Card>
   );

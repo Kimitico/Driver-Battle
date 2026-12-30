@@ -101,7 +101,13 @@ export function calculateSeasonStats(
     }
   }
 
-  // Grand Prix Qualifying stats (poles = classification P1, never grid position)
+  // Grand Prix Qualifying stats.
+  // Pole position rule (consistent across all seasons):
+  // - Sprint Shootout results are never included (only weekend.qualifying is read).
+  // - `race.gridPosition` is NEVER used to infer poles.
+  // - If an explicit verified `weekend.officialPoleDriverId` override is supplied by
+  //   the official corrections layer, that driver is credited with the GP pole.
+  // - Otherwise, non-disqualified qualifying `classificationPosition === 1` determines pole.
   let polesCount = 0;
   let polesMissing = false;
   const validQualiPositions: number[] = [];
@@ -109,16 +115,25 @@ export function calculateSeasonStats(
   if (dataset.capabilities.hasQualifying && completedQualifying.length > 0) {
     for (const weekend of completedQualifying) {
       const qEntry = weekend.qualifying.find((q) => q.driverId === driverId);
+
+      if (weekend.officialPoleDriverId) {
+        if (weekend.officialPoleDriverId === driverId) {
+          polesCount += 1;
+        }
+      }
+
       if (!qEntry || !qEntry.participated) continue;
       if (isQualifyingDisqualified(qEntry)) continue;
 
       if (qEntry.classificationPosition === null || !Number.isFinite(qEntry.classificationPosition)) {
-        polesMissing = true;
+        if (!weekend.officialPoleDriverId) {
+          polesMissing = true;
+        }
         continue;
       }
 
       validQualiPositions.push(qEntry.classificationPosition);
-      if (qEntry.classificationPosition === 1) {
+      if (!weekend.officialPoleDriverId && qEntry.classificationPosition === 1) {
         polesCount += 1;
       }
     }

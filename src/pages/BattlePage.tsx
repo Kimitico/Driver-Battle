@@ -1,14 +1,19 @@
+import { lazy, Suspense } from 'react';
 import { AlertTriangle, Info, RefreshCw } from 'lucide-react';
-import { Card, EmptyState, Skeleton } from '@/components/ui';
+import { Card, EmptyState, ErrorBoundary, Skeleton } from '@/components/ui';
 import { DriverProfileCard } from '@/components/driver/DriverProfileCard';
 import { ControlBar } from '@/components/layout/ControlBar';
 import { DataProvenanceBar } from '@/components/layout/DataProvenanceBar';
 import { Header } from '@/components/layout/Header';
 import { HeadToHeadPanel } from '@/components/stats/HeadToHeadPanel';
+import { RoundAuditTable } from '@/components/stats/RoundAuditTable';
 import { SeasonStatsPanel } from '@/components/stats/SeasonStatsPanel';
+import { VerdictSummaryPanel } from '@/components/stats/VerdictSummaryPanel';
 import type { F1DataProvider } from '@/data';
 import { useDriverBattle } from '@/hooks/useDriverBattle';
 import { formatDriverShortCode } from '@/utils/format';
+
+const ChartsSection = lazy(() => import('@/components/charts/ChartsSection'));
 
 export interface BattlePageProps {
   provider: F1DataProvider;
@@ -114,6 +119,10 @@ export function BattlePage({ provider }: BattlePageProps) {
               <DriverProfileCard profile={comparison.driverB} side="right" />
             </section>
 
+            <section aria-label="Category winner summary">
+              <VerdictSummaryPanel comparison={comparison} />
+            </section>
+
             <section aria-label="Season statistics comparison">
               <SeasonStatsPanel comparison={comparison} />
             </section>
@@ -134,6 +143,27 @@ export function BattlePage({ provider }: BattlePageProps) {
                 driverACode={formatDriverShortCode(comparison.driverA)}
                 driverBCode={formatDriverShortCode(comparison.driverB)}
               />
+            </section>
+
+            <section aria-label="Comparison charts">
+              <ErrorBoundary
+                title="Charts Unavailable"
+                description="Unable to render the interactive charts. Try again to reload them."
+              >
+                <Suspense
+                  fallback={
+                    <div aria-busy="true" aria-label="Loading charts">
+                      <Skeleton className="h-[420px] w-full" />
+                    </div>
+                  }
+                >
+                  <ChartsSection comparison={comparison} />
+                </Suspense>
+              </ErrorBoundary>
+            </section>
+
+            <section aria-label="Round-by-round audit table">
+              <RoundAuditTable comparison={comparison} />
             </section>
           </>
         )}

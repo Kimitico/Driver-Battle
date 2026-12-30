@@ -11,7 +11,7 @@ function formatRaceValue(entry: RaceEntry | undefined): string {
     return entry.statusText ? `DNF (${entry.statusText})` : 'DNF';
   }
   if (entry.status === 'classified' && entry.finishPosition !== null) {
-    return `P${entry.finishPosition} (NC/Ret)`;
+    return `P${entry.finishPosition} (Classified Ret.)`;
   }
   if (entry.finishPosition !== null) {
     return `P${entry.finishPosition}`;

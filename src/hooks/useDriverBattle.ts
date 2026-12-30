@@ -27,7 +27,7 @@ export interface DriverBattleState {
   retry: () => void;
 }
 
-function pickDefaultPair(
+export function pickDefaultPair(
   dataset: SeasonDataset,
   preferredA: string | null,
   preferredB: string | null
@@ -40,32 +40,38 @@ function pickDefaultPair(
       ? dataset.standings.map((s) => s.driverId).filter((id) => ids.has(id))
       : dataset.drivers.map((d) => d.driver.id);
 
-  const fallbackA = orderedDefaults[0] ?? dataset.drivers[0]?.driver.id ?? '';
-  const fallbackB =
-    orderedDefaults.find((id) => id !== fallbackA) ??
-    dataset.drivers.find((d) => d.driver.id !== fallbackA)?.driver.id ??
+  const pickFallbackExcluding = (excludedId: string): string =>
+    orderedDefaults.find((id) => id !== excludedId) ??
+    dataset.drivers.find((d) => d.driver.id !== excludedId)?.driver.id ??
     '';
 
   const notices: string[] = [];
 
-  let nextA = preferredA && ids.has(preferredA) ? preferredA : '';
-  if (preferredA && !nextA) {
+  const validA = preferredA && ids.has(preferredA) ? preferredA : '';
+  const validB = preferredB && ids.has(preferredB) ? preferredB : '';
+
+  if (preferredA && !validA) {
     notices.push(`"${preferredA}" did not compete in ${dataset.season}. Selected a valid default.`);
   }
-
-  let nextB = preferredB && ids.has(preferredB) ? preferredB : '';
-  if (preferredB && !nextB) {
+  if (preferredB && !validB) {
     notices.push(`"${preferredB}" did not compete in ${dataset.season}. Selected a valid default.`);
   }
 
-  if (!nextA) nextA = fallbackA;
-  if (!nextB) nextB = fallbackB;
+  let nextA = validA;
+  let nextB = validB;
 
-  if (nextA && nextB && nextA === nextB) {
-    const alternative =
-      orderedDefaults.find((id) => id !== nextA) ??
-      dataset.drivers.find((d) => d.driver.id !== nextA)?.driver.id ??
-      '';
+  if (!nextA && !nextB) {
+    nextA = orderedDefaults[0] ?? dataset.drivers[0]?.driver.id ?? '';
+    nextB = pickFallbackExcluding(nextA);
+  } else if (!nextA) {
+    // Preserve valid Driver B and pick a distinct fallback for Driver A
+    nextA = pickFallbackExcluding(nextB);
+  } else if (!nextB) {
+    // Preserve valid Driver A and pick a distinct fallback for Driver B
+    nextB = pickFallbackExcluding(nextA);
+  } else if (nextA === nextB) {
+    // Both explicitly provided and valid, yet identical
+    const alternative = pickFallbackExcluding(nextA);
     if (alternative) {
       nextB = alternative;
       notices.push('Same driver cannot be compared against themselves. Updated Driver B.');
@@ -89,8 +95,14 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   const [driverBId, setDriverBId] = useState<string>(initialUrl.driverBId ?? '');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [seasonNotice, setSeasonNotice] = useState<string | null>(null);
+  const [driverNotice, setDriverNotice] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
+
+  const notice = useMemo(() => {
+    const parts = [seasonNotice, driverNotice].filter(Boolean);
+    return parts.length > 0 ? parts.join(' ') : null;
+  }, [seasonNotice, driverNotice]);
 
   // Load available seasons once on mount / retry
   useEffect(() => {
@@ -116,9 +128,11 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
         const targetSeason = matchedSeason ? matchedSeason.season : (list[0]?.season ?? null);
 
         if (urlSeason !== null && !matchedSeason) {
-          setNotice(
+          setSeasonNotice(
             `Season ${urlSeason} is unavailable. Showing ${targetSeason ?? 'latest'} instead.`
           );
+        } else {
+          setSeasonNotice(null);
         }
 
         setSelectedSeason((prev) => prev ?? targetSeason);
@@ -154,9 +168,7 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
         );
         setDriverAId(resolved.driverAId);
         setDriverBId(resolved.driverBId);
-        if (resolved.notice) {
-          setNotice(resolved.notice);
-        }
+        setDriverNotice(resolved.notice);
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -188,14 +200,16 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   }, [selectedSeason, driverAId, driverBId, loading]);
 
   const setSeason = useCallback((season: number) => {
-    setNotice(null);
+    setSeasonNotice(null);
+    setDriverNotice(null);
     setSelectedSeason(season);
   }, []);
 
   const setDriverA = useCallback(
     (nextId: string) => {
       if (!nextId || nextId === driverBId) return;
-      setNotice(null);
+      setSeasonNotice(null);
+      setDriverNotice(null);
       setDriverAId(nextId);
     },
     [driverBId]
@@ -204,7 +218,8 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   const setDriverB = useCallback(
     (nextId: string) => {
       if (!nextId || nextId === driverAId) return;
-      setNotice(null);
+      setSeasonNotice(null);
+      setDriverNotice(null);
       setDriverBId(nextId);
     },
     [driverAId]
@@ -212,13 +227,15 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
 
   const swapDrivers = useCallback(() => {
     if (!driverAId || !driverBId || driverAId === driverBId) return;
-    setNotice(null);
+    setSeasonNotice(null);
+    setDriverNotice(null);
     setDriverAId(driverBId);
     setDriverBId(driverAId);
   }, [driverAId, driverBId]);
 
   const retry = useCallback(() => {
-    setNotice(null);
+    setSeasonNotice(null);
+    setDriverNotice(null);
     setReloadKey((k) => k + 1);
   }, []);
 

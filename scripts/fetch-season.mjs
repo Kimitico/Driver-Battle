@@ -307,7 +307,12 @@ async function buildSeasonSnapshot(season) {
         }
       }
 
-      const qualifying = (qualRace?.QualifyingResults ?? []).map((q) => {
+      const rawQualifyingResults = qualRace?.QualifyingResults ?? [];
+      const roundHasAnyQualifyingTime = rawQualifyingResults.some(
+        (q) => pickBestQualifyingTimeMs(cleanString(q.Q1), cleanString(q.Q2), cleanString(q.Q3)) !== null
+      );
+
+      const qualifying = rawQualifyingResults.map((q) => {
         const driverId = q.Driver?.driverId ?? '';
         const constructorId = q.Constructor?.constructorId ?? '';
         registerDriver(driverMap, q.Driver, q.Constructor, q.number);
@@ -330,7 +335,11 @@ async function buildSeasonSnapshot(season) {
           q2,
           q3,
           bestTimeMs,
-          statusNote: hasAnyTime ? null : 'No qualifying time recorded',
+          statusNote: hasAnyTime
+            ? null
+            : roundHasAnyQualifyingTime
+              ? 'No qualifying time recorded'
+              : 'Qualifying lap time unavailable (incomplete source coverage)',
         };
       });
 

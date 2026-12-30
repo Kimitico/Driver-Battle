@@ -22,15 +22,25 @@ function getRoundPoints(
   config: ComparisonConfig
 ): { value: NullableMetric; missingData: boolean } {
   if (!weekend.raceCompleted) return { value: null, missingData: false };
-  if (!entry || isExcludedFromParticipation(entry.status)) {
+  if (!entry) return { value: null, missingData: false };
+
+  const includeSprint =
+    config.includeSprintPoints && weekend.hasSprint && dataset.capabilities.hasSprintPoints;
+
+  if (isExcludedFromParticipation(entry.status)) {
+    // Preserve sprint points if the driver scored in the Sprint Race before a GP DNS/WD/DNQ.
+    if (includeSprint && entry.sprintPoints !== null && Number.isFinite(entry.sprintPoints)) {
+      return { value: entry.sprintPoints, missingData: false };
+    }
     return { value: null, missingData: false };
   }
+
   if (entry.points === null || !Number.isFinite(entry.points)) {
     return { value: null, missingData: true };
   }
 
   let total = entry.points;
-  if (config.includeSprintPoints && weekend.hasSprint && dataset.capabilities.hasSprintPoints) {
+  if (includeSprint) {
     if (entry.sprintPoints === null || !Number.isFinite(entry.sprintPoints)) {
       return { value: null, missingData: true };
     }

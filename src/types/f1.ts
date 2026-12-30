@@ -78,6 +78,12 @@ export interface RaceWeekend {
   hasSprint: boolean;
   qualifyingCompleted: boolean;
   raceCompleted: boolean;
+  /**
+   * Optional explicitly verified official Formula 1 Grand Prix pole-position driver ID.
+   * Provided only by the documented correction layer when the fastest qualifier differs
+   * from the official F1 pole record (never inferred from `race.gridPosition`).
+   */
+  officialPoleDriverId?: string;
   qualifying: QualifyingEntry[];
   race: RaceEntry[];
 }

@@ -4,6 +4,7 @@ import {
   buildPointsProgression,
   buildQualifyingPositionSeries,
   buildRacePositionSeries,
+  calculateSeasonStats,
 } from '@/domain';
 import { makeDataset, makeQualifying, makeRace, makeWeekend } from './testFixtures';
 
@@ -121,6 +122,42 @@ describe('chartSeries builders', () => {
     const pts = buildPointsProgression(ds, 'alpha', 'beta');
     expect(pts.map((p) => p.driverAPoints)).toEqual([25, 25, null, 35]);
     expect(pts.map((p) => p.driverBPoints)).toEqual([18, 18, null, 33]);
+  });
+
+  it('includes sprint points even when a driver does not start the Grand Prix (reconciles 58 vs 50)', () => {
+    const ds = makeDataset({
+      weekends: [
+        makeWeekend({
+          round: 1,
+          race: [makeRace({ driverId: 'alpha', round: 1, points: 25 })],
+        }),
+        makeWeekend({
+          round: 2,
+          hasSprint: true,
+          race: [
+            makeRace({
+              driverId: 'alpha',
+              round: 2,
+              status: 'dns',
+              positionText: 'R',
+              finishPosition: null,
+              points: 0,
+              sprintPoints: 8,
+            }),
+          ],
+        }),
+        makeWeekend({
+          round: 3,
+          race: [makeRace({ driverId: 'alpha', round: 3, points: 25 })],
+        }),
+      ],
+    });
+
+    const stats = calculateSeasonStats(ds, 'alpha');
+    const series = buildPointsProgression(ds, 'alpha', 'beta');
+    expect(stats.points).toBe(58);
+    expect(series.map((p) => p.driverAPoints)).toEqual([25, 33, 58]);
+    expect(series[series.length - 1]?.driverAPoints).toBe(stats.points);
   });
 
   it('keeps cumulative points continuous across real 2024/2025 DSQ, DNF, and WD rounds', async () => {

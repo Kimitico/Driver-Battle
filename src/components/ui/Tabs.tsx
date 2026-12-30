@@ -13,6 +13,8 @@ export interface TabsProps {
   onChange: (id: string) => void;
   ariaLabel: string;
   className?: string;
+  /** When false, only the active tabpanel is mounted (useful for responsive charts). */
+  mountInactive?: boolean;
 }
 
 export function Tabs({
@@ -21,6 +23,7 @@ export function Tabs({
   onChange,
   ariaLabel,
   className,
+  mountInactive = true,
 }: TabsProps) {
   const baseId = useId();
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -91,6 +94,7 @@ export function Tabs({
 
       {items.map((item) => {
         const isSelected = item.id === activeId;
+        if (!mountInactive && !isSelected) return null;
         const tabId = `${baseId}-tab-${item.id}`;
 
         return (

@@ -19,14 +19,13 @@ export function DriverProfileCard({ profile, side }: DriverProfileCardProps) {
   const accent = isLeft ? 'red' : 'silver';
   const fullName = formatDriverFullName(profile);
   const code = formatDriverShortCode(profile);
-  const permanentNumber = formatDriverNumberLabel(profile);
+  const carNumber = formatDriverNumberLabel(profile);
   const teams = formatDriverTeams(profile);
   const nationality = profile.driver.nationality ?? 'Unavailable';
-  const seasonNum = profile.seasonNumbers.join(' / ');
-  const showSeasonNumNote =
+  const showPermanentNote =
     profile.seasonNumbers.length > 0 &&
-    (profile.driver.permanentNumber === null ||
-      !profile.seasonNumbers.every((n) => n === profile.driver.permanentNumber));
+    profile.driver.permanentNumber !== null &&
+    !profile.seasonNumbers.every((n) => n === profile.driver.permanentNumber);
 
   return (
     <Card
@@ -53,7 +52,7 @@ export function DriverProfileCard({ profile, side }: DriverProfileCardProps) {
               {isLeft ? 'Driver A' : 'Driver B'} · {code}
             </Badge>
             <span className="font-mono text-xs font-semibold text-f1-muted">
-              {permanentNumber}
+              {carNumber}
             </span>
           </div>
 
@@ -83,13 +82,13 @@ export function DriverProfileCard({ profile, side }: DriverProfileCardProps) {
                 {profile.roundsEntered}
               </dd>
             </div>
-            {showSeasonNumNote && (
+            {showPermanentNote && (
               <div>
                 <dt className="font-mono text-[10px] uppercase tracking-wider text-f1-subtle">
-                  Season Car #
+                  Current Perm. #
                 </dt>
                 <dd className="tabular-nums-strict mt-0.5 font-medium text-white">
-                  #{seasonNum}
+                  #{profile.driver.permanentNumber}
                 </dd>
               </div>
             )}

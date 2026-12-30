@@ -145,6 +145,22 @@ describe('calculateSeasonStats', () => {
     expect(stats.bestFinish).toBe(14);
   });
 
+  it('matches official Formula 1 Grand Prix pole-position counts for 2024 and 2025', async () => {
+    const ds2024 = await snapshotProvider.getSeasonDataset(2024);
+    expect(calculateSeasonStats(ds2024, 'max_verstappen').poles).toBe(8);
+    expect(calculateSeasonStats(ds2024, 'norris').poles).toBe(8);
+    expect(calculateSeasonStats(ds2024, 'russell').poles).toBe(4);
+    expect(calculateSeasonStats(ds2024, 'leclerc').poles).toBe(3);
+    expect(calculateSeasonStats(ds2024, 'sainz').poles).toBe(1);
+
+    const ds2025 = await snapshotProvider.getSeasonDataset(2025);
+    expect(calculateSeasonStats(ds2025, 'max_verstappen').poles).toBe(8);
+    expect(calculateSeasonStats(ds2025, 'norris').poles).toBe(7);
+    expect(calculateSeasonStats(ds2025, 'piastri').poles).toBe(6);
+    expect(calculateSeasonStats(ds2025, 'russell').poles).toBe(2);
+    expect(calculateSeasonStats(ds2025, 'leclerc').poles).toBe(1);
+  });
+
   it('reconciles 100% of drivers in real 2024 and 2025 snapshots against official standings', async () => {
     for (const year of [2024, 2025]) {
       const ds = await snapshotProvider.getSeasonDataset(year);

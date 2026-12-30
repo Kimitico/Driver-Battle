@@ -52,15 +52,52 @@ export function HeadToHeadPanel({
           </h3>
         </div>
         <Badge variant={available && sharedRounds > 0 ? 'neutral' : 'partial'}>
-          {available
-            ? `${sharedRounds}/${totalSeasonRounds} Rounds (${coveragePct}%)`
-            : 'Unavailable'}
+          {!available
+            ? 'Unavailable'
+            : sharedRounds === 0
+              ? 'No Shared Rounds'
+              : `${sharedRounds}/${totalSeasonRounds} Rounds (${coveragePct}%)`}
         </Badge>
       </div>
 
       {!available ? (
-        <div className="flex flex-1 items-center justify-center py-8 text-center">
-          <p className="text-sm text-f1-muted">{ruleSummary}</p>
+        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-f1-muted">
+            Session Data Unavailable
+          </p>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-f1-subtle">{ruleSummary}</p>
+        </div>
+      ) : sharedRounds === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-f1-silver">
+            No Comparable Rounds
+          </p>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-f1-muted">
+            These drivers did not share any eligible {h2h.category} sessions this season
+            ({excludedRounds} excluded).
+          </p>
+          <dl className="mt-4 grid w-full grid-cols-3 gap-2 border-t border-f1-border pt-3 text-center text-xs">
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-f1-subtle">
+                Shared
+              </dt>
+              <dd className="tabular-nums-strict mt-0.5 font-semibold text-white">0</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-f1-subtle">
+                Ties
+              </dt>
+              <dd className="tabular-nums-strict mt-0.5 font-semibold text-f1-muted">—</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-f1-subtle">
+                Excluded
+              </dt>
+              <dd className="tabular-nums-strict mt-0.5 font-semibold text-white">
+                {excludedRounds}
+              </dd>
+            </div>
+          </dl>
         </div>
       ) : (
         <>
