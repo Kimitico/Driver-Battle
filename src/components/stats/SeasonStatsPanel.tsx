@@ -27,7 +27,7 @@ export function SeasonStatsPanel({ comparison }: SeasonStatsPanelProps) {
     <Card accent="top-red" aria-labelledby="season-stats-heading">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-f1-border pb-3">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red-text">
             Season Scope · {comparison.season}
           </p>
           <h2

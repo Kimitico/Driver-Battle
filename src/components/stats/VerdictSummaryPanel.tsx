@@ -119,7 +119,7 @@ export function VerdictSummaryPanel({ comparison }: VerdictSummaryPanelProps) {
       <div className="flex flex-col gap-4 border-b border-f1-border pb-4 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red-text">
               Category Verdict · {season}
             </p>
             <Badge variant="neutral">

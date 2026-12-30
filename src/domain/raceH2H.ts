@@ -60,7 +60,7 @@ export function calculateRaceH2H(
 
   let driverAWins = 0;
   let driverBWins = 0;
-  let ties = 0;
+  const ties = 0;
   let excludedRounds = 0;
   const rounds: H2HRoundDetail[] = [];
 

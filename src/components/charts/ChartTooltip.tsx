@@ -44,7 +44,7 @@ export function ChartTooltip({
   return (
     <div className="min-w-[180px] rounded-sm border border-f1-border-strong bg-f1-surface/95 px-3 py-2.5 text-xs shadow-lg">
       <div className="border-b border-f1-border pb-1.5">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-f1-red">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-f1-red-text">
           Round {firstPayload?.round ?? '—'}
         </p>
         <p className="mt-0.5 font-medium text-white">{firstPayload?.raceName ?? 'Grand Prix'}</p>

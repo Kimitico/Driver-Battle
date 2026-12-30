@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '@/components/ui';
 import { snapshotProvider, type F1DataProvider } from '@/data';
 import { makeDataset, makeQualifying, makeRace, makeWeekend } from '@/domain/testFixtures';
 import { pickDefaultPair } from '@/hooks/useDriverBattle';
 import { BattlePage } from '@/pages/BattlePage';
+
+beforeAll(async () => {
+  await import('@/components/charts/ChartsSection');
+}, 30_000);
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/');

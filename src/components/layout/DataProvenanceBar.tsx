@@ -7,6 +7,8 @@ export interface DataProvenanceBarProps {
 }
 
 const ATTRIBUTION_URL = 'https://github.com/jolpica/jolpica-f1';
+const REPO_ATTRIBUTION_DOC_URL =
+  'https://github.com/Kimitico/Driver-Battle/blob/main/DATA_ATTRIBUTION.md';
 
 export function DataProvenanceBar({ meta }: DataProvenanceBarProps) {
   const statusLabel =
@@ -43,7 +45,7 @@ export function DataProvenanceBar({ meta }: DataProvenanceBarProps) {
           </span>
         )}
         <a
-          href={meta.sourceUrl ? ATTRIBUTION_URL : './DATA_ATTRIBUTION.md'}
+          href={meta.sourceUrl ? ATTRIBUTION_URL : REPO_ATTRIBUTION_DOC_URL}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-f1-silver underline decoration-f1-border underline-offset-2 transition-colors hover:text-white hover:decoration-f1-red"
@@ -51,9 +53,14 @@ export function DataProvenanceBar({ meta }: DataProvenanceBarProps) {
           Attribution
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
         </a>
-        <span className="font-mono text-[10px] text-f1-subtle">
-          See <code className="text-f1-muted">DATA_ATTRIBUTION.md</code>
-        </span>
+        <a
+          href={REPO_ATTRIBUTION_DOC_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="font-mono text-[10px] text-f1-subtle underline decoration-f1-border underline-offset-2 transition-colors hover:text-white"
+        >
+          DATA_ATTRIBUTION.md
+        </a>
       </div>
     </aside>
   );

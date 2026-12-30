@@ -16,9 +16,10 @@ const config: Config = {
           border: '#303038',
           'border-strong': '#44444F',
           text: '#FFFFFF',
-          muted: '#A1A1AA',
-          subtle: '#71717A',
+          muted: '#B4B4BE',
+          subtle: '#9494A0',
           silver: '#E4E4E7',
+          'red-text': '#FF5A54',
         },
       },
       fontFamily: {

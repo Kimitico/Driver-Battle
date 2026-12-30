@@ -107,8 +107,6 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   // Load available seasons once on mount / retry
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
 
     provider
       .getAvailableSeasons()
@@ -152,8 +150,6 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   useEffect(() => {
     if (selectedSeason === null) return;
     let active = true;
-    setLoading(true);
-    setError(null);
 
     provider
       .getSeasonDataset(selectedSeason)
@@ -202,6 +198,8 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   const setSeason = useCallback((season: number) => {
     setSeasonNotice(null);
     setDriverNotice(null);
+    setLoading(true);
+    setError(null);
     setSelectedSeason(season);
   }, []);
 
@@ -236,6 +234,8 @@ export function useDriverBattle(provider: F1DataProvider): DriverBattleState {
   const retry = useCallback(() => {
     setSeasonNotice(null);
     setDriverNotice(null);
+    setLoading(true);
+    setError(null);
     setReloadKey((k) => k + 1);
   }, []);
 

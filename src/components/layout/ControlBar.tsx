@@ -47,7 +47,7 @@ export function ControlBar({
 
   return (
     <Card accent="top-red" className="p-4 sm:p-5">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[150px_1fr_auto_1fr] md:items-end">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[185px_1fr_auto_1fr] md:items-end">
         <Select
           label="Season"
           accent="neutral"

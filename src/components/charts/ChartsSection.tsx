@@ -54,7 +54,7 @@ export default function ChartsSection({ comparison }: ChartsSectionProps) {
     <Card accent="top-red" aria-labelledby="charts-section-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red-text">
             Season Telemetry · {comparison.season}
           </p>
           <h2 id="charts-section-heading" className="f1-heading mt-0.5 text-2xl font-bold text-white">

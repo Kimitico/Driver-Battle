@@ -247,7 +247,7 @@ export function RoundAuditTable({ comparison }: RoundAuditTableProps) {
     <Card accent="top-red" aria-labelledby="round-audit-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-f1-red-text">
             Transparency Log · {comparison.season}
           </p>
           <h2 id="round-audit-heading" className="f1-heading mt-0.5 text-2xl font-bold text-white">
